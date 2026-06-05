@@ -210,13 +210,13 @@ class GitHubSearcher:
                     repo_data["clone_url"],
                     clone_path,
                     depth=1,
-                    timeout=timeout,
+                    # timeout=timeout,
                 )
             else:
                 Repo.clone_from(
                     repo_data["clone_url"],
                     clone_path,
-                    timeout=timeout,
+                    # timeout=timeout,
                 )
 
             console.print(f"[green]✓[/green] Cloned to {clone_path}")

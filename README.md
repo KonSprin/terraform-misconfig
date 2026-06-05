@@ -1,75 +1,64 @@
 # Terraform Security Scanner
 
-Narzędzie do automatycznego skanowania repozytoriów Terraform pod kątem błędów konfiguracji (misconfigurations) i luk w zabezpieczeniach. Projekt badawczy dla przedmiotu Cloud Safety.
+Narzędzie do automatycznego skanowania repozytoriów Terraform pod kątem błędów konfiguracji i problemów bezpieczeństwa. Projekt powstał w ramach przedmiotu Cloud Safety.
 
-## Opis
+## O projekcie
 
-System wyszukuje repozytoria Terraform na GitHub, klonuje je lokalnie i przeprowadza analizę bezpieczeństwa używając narzędzia [Checkov](https://www.checkov.io/). Wyniki są eksportowane do formatów JSON, CSV oraz Markdown (polski raport).
+Aplikacja wyszukuje repozytoria Terraform na GitHub, klonuje je lokalnie i analizuje przy pomocy Checkov. Wyniki zapisuje w formatach JSON, CSV oraz Markdown.
 
-### Kluczowe Funkcje
+Projekt może być wykorzystany jako narzędzie badawcze, baza do pracy dyplomowej albo punkt wyjścia do dalszej rozbudowy, na przykład o modele ML.
 
-- 🔍 **Wyszukiwanie repozytoriów** na GitHub z filtrami (gwiazdki, tematy, język)
-- 📥 **Automatyczne klonowanie** repozytoriów (shallow clone dla szybkości)
-- 🛡️ **Skanowanie Checkov** - ponad 750 wbudowanych polityk bezpieczeństwa
-- 📊 **Eksport wyników** - JSON, CSV, Markdown
-- 📈 **Statystyki** - agregacja naruszeń, ranking problemów
-- 🇵🇱 **Polski raport** - gotowy do wykorzystania w pracy
-- 🔮 **Przygotowany na ML** - architektura umożliwiająca przyszłą integrację modeli ML
+## Najważniejsze funkcje
+
+- wyszukiwanie repozytoriów Terraform na GitHub
+- filtrowanie po liczbie gwiazdek, tematach i zapytaniu
+- automatyczne klonowanie repozytoriów
+- skanowanie bezpieczeństwa za pomocą Checkov
+- eksport wyników do JSON, CSV i Markdown
+- generowanie raportu po polsku
+- agregacja statystyk i najczęstszych naruszeń
 
 ## Wymagania
 
-- Python 3.10+
-- Poetry (zarządzanie zależnościami)
+- Python 3.10 lub nowszy
+- Poetry
 - Git
 - GitHub Personal Access Token
 
 ## Instalacja
 
-### 1. Klonowanie repozytorium
+### Klonowanie repozytorium
 
 ```bash
 git clone https://github.com/yourusername/terraform-misconfig.git
 cd terraform-misconfig
 ```
 
-### 2. Instalacja zależności
+### Instalacja zależności
 
 ```bash
 poetry install
 ```
 
-### 3. Konfiguracja GitHub Token
+### Konfiguracja tokena GitHub
 
-Utwórz Personal Access Token na GitHub:
-1. GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)
-2. Generate new token
-3. Zaznacz scope: `public_repo`, `read:org`
-4. Skopiuj token
-
-Ustaw zmienną środowiskową:
+Utwórz Personal Access Token w ustawieniach GitHub i ustaw go jako zmienną środowiskową:
 
 ```bash
 export GITHUB_TOKEN=your_token_here
 ```
 
-Lub stwórz plik `.env`:
-
-```bash
-cp .env.example .env
-# Edytuj .env i wpisz swój token
-```
+Możesz też skopiować plik `.env.example` do `.env` i wpisać tam token.
 
 ## Użycie
 
-### Podstawowe Skanowanie
-
-Wyszukaj i przeskanuj 100 repozytoriów Terraform (min. 50 gwiazdek):
+### Domyślne skanowanie
 
 ```bash
 poetry run terraform-scanner scan
 ```
 
-### Dostosowane Parametry
+### Własne parametry
 
 ```bash
 poetry run terraform-scanner scan \
@@ -78,19 +67,19 @@ poetry run terraform-scanner scan \
   --query "terraform aws language:HCL"
 ```
 
-### Skanowanie Lokalnego Projektu
+### Skanowanie lokalnego projektu
 
 ```bash
-poetry run terraform-scanner scan-local ./path/to/terraform/project
+poetry run terraform-scanner scan-local ./path/to/project
 ```
 
-### Informacje o Konfiguracji
+### Informacje o konfiguracji
 
 ```bash
 poetry run terraform-scanner info
 ```
 
-### Czyszczenie Sklonowanych Repozytoriów
+### Usuwanie pobranych repozytoriów
 
 ```bash
 poetry run terraform-scanner cleanup
@@ -98,12 +87,14 @@ poetry run terraform-scanner cleanup
 
 ## Konfiguracja
 
-Edytuj `config.yaml` aby dostosować:
+Najważniejsze ustawienia znajdują się w pliku `config.yaml`.
+
+Przykład:
 
 ```yaml
 github:
-  max_repos: 100        # Liczba repozytoriów do przeskanowania
-  min_stars: 50         # Minimalna liczba gwiazdek
+  max_repos: 100
+  min_stars: 50
   topics:
     - aws
     - terraform
@@ -111,250 +102,90 @@ github:
 scanning:
   frameworks:
     - terraform
-  timeout_per_repo: 300  # Timeout w sekundach
-  
+  timeout_per_repo: 300
+
 output:
-  report_language: "pl"  # "pl" lub "en"
+  report_language: "pl"
   cleanup_repos_after_scan: true
 ```
 
-## Struktura Projektu
+## Struktura projektu
 
-```
+```text
 terraform-misconfig/
-├── src/scanner/              # Główny kod aplikacji
-│   ├── github_searcher.py    # Wyszukiwanie i klonowanie repos
-│   ├── checkov_runner.py     # Uruchamianie Checkov
-│   └── exporter.py           # Eksport wyników
-│
+├── src/scanner/
+│   ├── github_searcher.py
+│   ├── checkov_runner.py
+│   └── exporter.py
 ├── scripts/
-│   └── main.py               # CLI entry point
-│
+│   └── main.py
 ├── data/
-│   ├── repos/                # Sklonowane repozytoria (temp)
-│   ├── results/              # Wyniki skanowania
-│   │   ├── checkov_scans_*.json
-│   │   ├── violations_*.csv
-│   │   ├── summary_*.csv
-│   │   └── raport_skanowania_*.md
+│   ├── repos/
+│   ├── results/
 │   └── reports/
-│
-├── config.yaml               # Konfiguracja
-└── pyproject.toml           # Poetry dependencies
+├── config.yaml
+└── pyproject.toml
 ```
 
-## Wyniki Skanowania
+## Wyniki
 
-### JSON (Szczegółowe Wyniki)
+Po zakończeniu skanowania narzędzie generuje:
 
-```json
-{
-  "metadata": {
-    "generated_at": "2026-06-05T20:30:00Z",
-    "total_repositories": 100,
-    "scanner": "Checkov"
-  },
-  "results": [
-    {
-      "repository": "hashicorp/terraform-aws-modules",
-      "statistics": {
-        "passed": 120,
-        "failed": 15,
-        "pass_rate": 0.889
-      },
-      "violations": [...]
-    }
-  ]
-}
-```
+- JSON z pełnymi wynikami
+- CSV z listą naruszeń
+- CSV z podsumowaniem
+- raport Markdown w języku polskim
 
-### CSV (Violations)
+Raport zawiera między innymi:
 
-| repository | check_id | severity | resource_type | file_path |
-|------------|----------|----------|---------------|-----------|
-| repo1 | CKV_AWS_20 | HIGH | aws_s3_bucket | main.tf |
+- podsumowanie wyników
+- statystyki ogólne
+- rozkład naruszeń według wagi
+- najczęstsze problemy
+- wyniki dla poszczególnych repozytoriów
+- wnioski i zalecenia
 
-### Markdown (Raport w Języku Polskim)
+## Przykładowe problemy wykrywane przez Checkov
 
-Kompletny raport zawierający:
-- Podsumowanie wykonawcze
-- Statystyki ogólne
-- Rozkład naruszeń według wagi
-- Top 10 najczęstszych problemów
-- Szczegółowe wyniki per repozytorium
-- Przykładowe naruszenia z rozwiązaniami
-- Wnioski i zalecenia
+- publicznie dostępne zasoby S3
+- brak szyfrowania baz danych
+- zbyt otwarte security group
+- niebezpieczne reguły IAM
+- błędne ustawienia sieci i dostępu
 
-## Przykładowe Wyniki
+## Plan rozwoju
 
-### Najczęstsze Problemy Wykrywane przez Checkov
+Projekt jest przygotowany do dalszej rozbudowy o modele uczenia maszynowego.
 
-1. **CKV_AWS_20** - S3 Bucket bez blokady publicznego dostępu
-2. **CKV_AWS_19** - Niezaszyfrowana baza danych
-3. **CKV_AWS_21** - Security group otwiera port 22 na 0.0.0.0/0
-4. **CKV_AWS_24** - Security group otwiera port 3389 (RDP)
-5. **CKV_AWS_41** - IAM policy z wildcard permissions
+Planowane elementy:
 
-### Przykładowa Statystyka
+- integracja modeli ML do wykrywania misconfigurations
+- porównanie wyników Checkov i ML
+- analiza false positives
+- benchmark szybkości i skuteczności
 
-```
-Przeskanowano: 100 repozytoriów
-Pliki Terraform: 4,523
-Sprawdzenia: 234,567
-Zaliczone: 189,234 (80.7%)
-Niezaliczone: 45,333 (19.3%)
+## Metodologia
 
-Naruszenia według wagi:
-  CRITICAL: 234
-  HIGH: 1,567
-  MEDIUM: 12,345
-  LOW: 31,187
-```
+Proces działania wygląda następująco:
 
-## Przyszłe Rozszerzenia (ML Integration)
-
-Projekt jest przygotowany na integrację z modelami uczenia maszynowego:
-
-### Planowane Funkcje
-
-1. **Istniejące Modele:**
-   - Integracja z [NarahariRaghava/Pre-Deployment-Detection](https://github.com/NarahariRaghava/Pre-Deployment-Detection-of-Terraform-Security-Misconfigurations-Using-Machine-Learning)
-   - Random Forest classifier (81% accuracy)
-   - 17 security indicators
-
-2. **Porównanie Checkov vs ML:**
-   - Detection overlap analysis
-   - False positive comparison
-   - Speed benchmarks
-   - Complementary approach
-
-3. **Architektura:**
-   ```
-   src/scanner/
-   ├── ml_predictor.py      # ML model integration (TODO)
-   └── comparator.py        # Checkov vs ML comparison (TODO)
-   ```
-
-### Aktywacja ML (Przyszłość)
-
-```yaml
-# config.yaml
-ml:
-  enabled: true
-  model_path: "external/ml_model"
-  models:
-    - random_forest
-    - logistic_regression
-```
-
-```bash
-poetry run terraform-scanner scan --with-ml --compare
-```
-
-## Metodologia Badawcza
-
-### Proces Skanowania
-
-1. **Search:** GitHub API z filtrowaniem (gwiazdki, język HCL, tematy)
-2. **Clone:** Shallow clone (depth=1) dla optymalizacji czasu
-3. **Scan:** Checkov z frameworkiem Terraform
-4. **Parse:** Przetwarzanie JSON output
-5. **Aggregate:** Statystyki i ranking naruszeń
-6. **Export:** JSON, CSV, Markdown
-
-### Metryki
-
-- **Pass Rate:** % zaliczonych sprawdzeń
-- **Severity Distribution:** Rozkład wag naruszeń
-- **Top Violations:** Najczęstsze problemy
-- **Scan Time:** Czas skanowania per repo
-
-## Dla Pracy Dyplomowej
-
-### Gotowe Treści
-
-Ten projekt dostarcza:
-
-✅ **Rozdział 2:** Statyczna analiza kodu Terraform za pomocą Checkov  
-✅ **Sekcja 2.1:** Generowanie oznakowanego zestawu danych  
-✅ **Tabele:** Statystyki, ranking naruszeń  
-✅ **Wykresy:** Dane w CSV do wizualizacji  
-✅ **Kod źródłowy:** Dobrze udokumentowany Python  
-
-### Przyszłe Rozdziały (z ML)
-
-📋 **Rozdział 3:** Porównanie Checkov z modelami ML  
-📋 **Sekcja 3.1:** Accuracy vs Speed analysis  
-📋 **Sekcja 3.2:** False positive comparison  
-
-## Rozwiązywanie Problemów
-
-### GitHub Rate Limit
-
-```
-Błąd: API rate limit exceeded
-```
-
-**Rozwiązanie:** Poczekaj godzinę lub użyj tokena z większym limitem.
-
-### Checkov Timeout
-
-```
-Błąd: Checkov scan timed out
-```
-
-**Rozwiązanie:** Zwiększ timeout w config.yaml:
-
-```yaml
-scanning:
-  timeout_per_repo: 600  # 10 minut
-```
-
-### Brak Tokena GitHub
-
-```
-ERROR: GitHub token not set!
-```
-
-**Rozwiązanie:** Ustaw `GITHUB_TOKEN` w zmiennej środowiskowej.
+1. wyszukiwanie repozytoriów na GitHub
+2. klonowanie repozytoriów lokalnie
+3. skanowanie przy pomocy Checkov
+4. parsowanie wyników
+5. agregacja statystyk
+6. eksport raportów
 
 ## Licencja
 
-MIT License - patrz LICENSE
+MIT License
 
 ## Autor
 
-Konrad Springer  
-Projekt: Cloud Safety - Wykrywanie błędów konfiguracji Terraform  
-Uniwersytet: [Twoja Uczelnia]
+Konrad Springer
 
-## Przydatne Linki
+## Przydatne linki
 
 - [Checkov Documentation](https://www.checkov.io/1.Welcome/What%20is%20Checkov.html)
 - [Terraform Best Practices](https://www.terraform.io/docs/language/index.html)
 - [AWS Security Best Practices](https://aws.amazon.com/architecture/security-identity-compliance/)
 - [PyGithub](https://pygithub.readthedocs.io/)
-
-## Contributing
-
-Sugestie i pull requesty mile widziane! 
-
-## Changelog
-
-### v0.1.0 (2026-06-05)
-
-- ✅ GitHub repository search
-- ✅ Automatic cloning
-- ✅ Checkov integration
-- ✅ JSON/CSV/Markdown export
-- ✅ Polish language reports
-- ✅ CLI interface
-- 📋 ML integration (planned)
-
----
-
-**Powered by:**
-- Python 3.10+
-- Checkov
-- Poetry
-- Rich (Beautiful CLI)

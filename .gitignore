@@ -67,3 +67,4 @@ external/
 # Temporary files
 *.tmp
 *.bak
+old/
