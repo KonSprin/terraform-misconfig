@@ -1,0 +1,39 @@
+[project]
+name = "terraform-scanner"
+version = "0.1.0"
+description = "Terraform security scanner using Checkov for university Cloud Safety project"
+authors = [
+    {name = "Konrad Springer"}
+]
+requires-python = ">=3.10,<4.0"
+dependencies = [
+    "pygithub (>=2.9.1,<3.0.0)",
+    "gitpython (>=3.1.50,<4.0.0)",
+    "checkov (>=3.2.533,<4.0.0)",
+    "click (>=8.4.1,<9.0.0)",
+    "rich (>=15.0.0,<16.0.0)",
+    "pandas (<3.0.0)",
+    "pyyaml (>=6.0.3,<7.0.0)"
+]
+
+[project.scripts]
+terraform-scanner = "scripts.main:main"
+
+[tool.poetry]
+name = "terraform-scanner"
+version = "0.1.0"
+description = "Terraform security scanner using Checkov for university Cloud Safety project"
+authors = ["Konrad Springer"]
+packages = [{include = "scanner", from = "src"}, {include = "scripts"}]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.0.3,<10.0.0)",
+    "black (>=26.5.1,<27.0.0)",
+    "ruff (>=0.15.16,<0.16.0)"
+]

@@ -1,0 +1,60 @@
+# Terraform Security Scanner Configuration
+
+github:
+  # GitHub Personal Access Token (set via GITHUB_TOKEN env var)
+  token: ${GITHUB_TOKEN}
+  
+  # Search query parameters
+  search_query: "terraform language:HCL"
+  min_stars: 10
+  max_repos: 100
+  
+  # Additional filters
+  topics:
+    - aws
+    - terraform
+    - infrastructure-as-code
+  
+  # Clone settings
+  shallow_clone: true  # Use depth=1 for faster cloning
+  clone_timeout: 300   # 5 minutes per repo
+
+scanning:
+  # Checkov settings
+  frameworks:
+    - terraform
+  
+  # Focus on AWS provider
+  skip_checks: []
+  
+  # Performance
+  parallel_workers: 4
+  timeout_per_repo: 300  # 5 minutes
+  
+  # Skip large repos (>100MB)
+  max_repo_size_mb: 100
+
+output:
+  # Output formats
+  formats:
+    - json
+    - csv
+  
+  # Output directories
+  results_dir: "data/results"
+  reports_dir: "data/reports"
+  repos_dir: "data/repos"
+  
+  # Report language
+  report_language: "pl"  # Polish
+  
+  # Cleanup settings
+  cleanup_repos_after_scan: true  # Save disk space
+
+# Future ML integration (placeholder for extensibility)
+ml:
+  enabled: false
+  model_path: "external/ml_model"
+  models:
+    - random_forest
+    - logistic_regression
