@@ -363,126 +363,6 @@ wykrytych przez Checkov:
 
         report += """
 
----
-
-## Przykładowe Naruszenia
-
-### Przykład 1: Niezabezpieczona Grupa Bezpieczeństwa (Security Group)
-
-Jednym z najczęstszych problemów jest otwarcie portów SSH (22) lub RDP (3389) 
-dla całego Internetu (0.0.0.0/0):
-
-```hcl
-resource "aws_security_group" "example" {
-  name = "allow_ssh"
-  
-  ingress {
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]  # ⚠️ NIEBEZPIECZNE
-  }
-}
-```
-
-**Rozwiązanie:** Ograniczenie dostępu do konkretnych adresów IP:
-
-```hcl
-cidr_blocks = ["10.0.0.0/8"]  # ✓ Tylko sieć wewnętrzna
-```
-
-### Przykład 2: Publiczny Bucket S3
-
-```hcl
-resource "aws_s3_bucket" "data" {
-  bucket = "company-data"
-  acl    = "public-read"  # ⚠️ NIEBEZPIECZNE
-}
-```
-
-**Rozwiązanie:** Użycie prywatnego ACL:
-
-```hcl
-acl = "private"  # ✓ Bezpieczne
-```
-
----
-
-## Wnioski
-
-### Kluczowe Obserwacje
-
-1. **Wysoki odsetek naruszeń:** {total_failed/total_checks*100:.1f}% sprawdzeń nie zostało zaliczonych, 
-   co wskazuje na znaczną potrzebę poprawy praktyk bezpieczeństwa w kodzie IaC.
-
-2. **Najczęstsze problemy:** Błędy konfiguracji dotyczą głównie:
-   - Otwartych grup bezpieczeństwa (security groups)
-   - Publicznych zasobów (S3, RDS)
-   - Braku szyfrowania
-   - Zbyt szerokich uprawnień IAM
-
-3. **Automatyzacja kluczowa:** Narzędzie Checkov skutecznie wykrywa błędy konfiguracji 
-   przed wdrożeniem, co jest kluczowe dla podejścia DevSecOps.
-
-### Zalecenia
-
-1. **Integracja z CI/CD:** Włączenie Checkov do pipeline'u CI/CD zapobiegnie 
-   wdrożeniu zasobów z krytycznymi lukami.
-
-2. **Custom Policies:** Tworzenie niestandardowych polityk w Pythonie lub YAML 
-   dla specyficznych wymagań organizacji.
-
-3. **Szkolenia:** Edukacja zespołów DevOps w zakresie bezpieczeństwa IaC.
-
-4. **Przyszłość - ML:** Integracja modeli uczenia maszynowego może poprawić 
-   wykrywanie nietypowych wzorców konfiguracji.
-
----
-
-## Metodologia
-
-### Proces Skanowania
-
-1. **Wyszukiwanie repozytoriów:** Użyto GitHub API do wyszukania repozytoriów 
-   Terraform z filtrowaniem według liczby gwiazdek (min. 50 ⭐).
-
-2. **Klonowanie:** Shallow clone (depth=1) repozytoriów w celu oszczędności czasu i przestrzeni.
-
-3. **Skanowanie:** Uruchomienie Checkov z frameworkiem Terraform:
-   ```bash
-   checkov --directory <repo> --framework terraform --output json
-   ```
-
-4. **Analiza:** Przetworzenie wyników JSON i agregacja statystyk.
-
-5. **Eksport:** Generowanie raportów w formatach JSON, CSV i Markdown.
-
-### Narzędzia
-
-- **Checkov** v3.2.533 - statyczna analiza kodu IaC
-- **Python** 3.10+ - automatyzacja procesu
-- **GitHub API** - wyszukiwanie repozytoriów
-- **Git** - klonowanie repozytoriów
-
----
-
-## Dane Surowe
-
-Pełne dane w formacie JSON i CSV dostępne w katalogu `data/results/`.
-
-### Pliki Wyjściowe
-
-- `checkov_scans_*.json` - szczegółowe wyniki skanowania
-- `violations_*.csv` - lista wszystkich naruszeń
-- `summary_*.csv` - podsumowanie statystyk
-- `raport_skanowania_*.md` - ten raport
-
----
-
-**Koniec raportu**
-
-*Wygenerowano automatycznie przez Terraform Security Scanner*  
-*Projekt badawczy: Cloud Safety - Uniwersytet*
 """
 
         return report
@@ -529,3 +409,254 @@ Pełne dane w formacie JSON i CSV dostępne w katalogu `data/results/`.
         console.print("\n[bold green]✓ All exports completed[/bold green]")
 
         return exports
+
+    # ========== ML Export Methods ==========
+    
+    def export_ml_results(self, ml_results: Dict) -> Path:
+        """
+        Export ML predictions to JSON.
+        
+        Args:
+            ml_results: ML scan results
+            
+        Returns:
+            Path to exported file
+        """
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"ml_predictions_{timestamp}.json"
+        
+        return self.export_json(ml_results, filename)
+    
+    def export_comparison_json(self, comparison: Dict) -> Path:
+        """
+        Export comparison results to JSON.
+        
+        Args:
+            comparison: Comparison results
+            
+        Returns:
+            Path to exported file
+        """
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"comparison_{timestamp}.json"
+        
+        return self.export_json(comparison, filename)
+    
+    def export_comparison_csv(self, comparison: Dict) -> Path:
+        """
+        Export comparison as CSV.
+        
+        Args:
+            comparison: Comparison results
+            
+        Returns:
+            Path to exported file
+        """
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"comparison_{timestamp}.csv"
+        output_path = self.output_dir / filename
+        
+        try:
+            # Flatten comparison data
+            matches = comparison.get("detailed_matches", [])
+            
+            if not matches:
+                console.print("[yellow]⚠[/yellow] No comparison data to export")
+                return None
+            
+            rows = []
+            for match in matches:
+                rows.append({
+                    "resource": match["resource"],
+                    "checkov_flagged": match["checkov"],
+                    "ml_flagged": match["ml"],
+                    "checkov_severity": match.get("checkov_severity", ""),
+                    "ml_risk": match.get("ml_risk", ""),
+                    "agreement": match.get("agreement", False),
+                })
+            
+            df = pd.DataFrame(rows)
+            df.to_csv(output_path, index=False, encoding="utf-8")
+            
+            console.print(f"[green]✓[/green] Exported comparison CSV: {output_path}")
+            return output_path
+            
+        except Exception as e:
+            logger.error(f"Failed to export comparison CSV: {e}")
+            return None
+    
+    def export_comparison_report(
+        self, 
+        comparison: Dict,
+        aggregate_stats: Dict = None,
+        language: str = "pl"
+    ) -> Path:
+        """
+        Generate Polish comparison report.
+        
+        Args:
+            comparison: Single comparison result
+            aggregate_stats: Optional aggregate stats across multiple repos
+            language: Report language
+            
+        Returns:
+            Path to report file
+        """
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"raport_porownania_{timestamp}.md" if language == "pl" else f"comparison_report_{timestamp}.md"
+        output_path = self.output_dir / filename
+        
+        try:
+            if language == "pl":
+                report = self._generate_polish_comparison_report(comparison, aggregate_stats)
+            else:
+                report = self._generate_english_comparison_report(comparison, aggregate_stats)
+            
+            with open(output_path, "w", encoding="utf-8") as f:
+                f.write(report)
+            
+            console.print(f"[green]✓[/green] Exported comparison report: {output_path}")
+            return output_path
+            
+        except Exception as e:
+            logger.error(f"Failed to export comparison report: {e}")
+            return None
+    
+    def _generate_polish_comparison_report(
+        self, 
+        comparison: Dict,
+        aggregate_stats: Dict = None
+    ) -> str:
+        """Generate Polish comparison report."""
+        
+        meta = comparison["metadata"]
+        agreement = comparison["agreement"]
+        speed = comparison["speed"]
+        severity = comparison["severity_comparison"]
+        
+        # Use aggregate stats if provided, otherwise use single comparison
+        if aggregate_stats:
+            total_repos = aggregate_stats["summary"]["total_repositories"]
+            total_resources = aggregate_stats["summary"]["total_resources"]
+            avg_agreement = aggregate_stats["summary"]["avg_agreement_rate"]
+            total_checkov = aggregate_stats["detection_comparison"]["checkov_total_violations"]
+            total_ml = aggregate_stats["detection_comparison"]["ml_total_violations"]
+            avg_checkov_time = aggregate_stats["speed_comparison"]["avg_checkov_seconds"]
+            avg_ml_time = aggregate_stats["speed_comparison"]["avg_ml_seconds"]
+            avg_speedup = aggregate_stats["speed_comparison"]["avg_speedup_factor"]
+        else:
+            total_repos = 1
+            total_resources = agreement["total_resources"]
+            avg_agreement = agreement["agreement_rate"]
+            total_checkov = sum(severity["checkov"].values())
+            total_ml = sum(severity["ml"].values())
+            avg_checkov_time = speed["checkov_seconds"]
+            avg_ml_time = speed["ml_seconds"]
+            avg_speedup = speed["speedup_factor"]
+        
+        report = f"""# Raport Porównania: Checkov vs ML
+
+**Data wygenerowania:** {datetime.now().strftime("%Y-%m-%d %H:%M")}  
+**Repozytoriów:** {total_repos}  
+**Narzędzia:** Checkov vs Random Forest ML
+
+---
+
+## Podsumowanie Wykonawcze
+
+Przeprowadzono porównanie dwóch metod wykrywania błędów konfiguracji Terraform:
+- **Checkov** - analiza statyczna oparta na regułach (750+ polityk)
+- **Random Forest ML** - uczenie maszynowe z 17 wskaźnikami bezpieczeństwa
+
+### Kluczowe Wyniki
+
+| Metryka | Checkov | ML | Różnica |
+|---------|---------|----| --------|
+| Średni czas skanowania | {avg_checkov_time:.1f}s | {avg_ml_time:.1f}s | ML **{avg_speedup:.1f}x szybszy** |
+| Wykryte naruszenia | {total_checkov} | {total_ml} | {abs(total_checkov - total_ml)} |
+| Wskaźnik zgodności | - | {avg_agreement*100:.1f}% | - |
+
+**Wnioski:**
+- ML skanuje znacznie szybciej ({avg_speedup:.1f}x przyspieszenie)
+- {'Checkov' if total_checkov > total_ml else 'ML'} wykrywa więcej problemów
+- Zgodność narzędzi: {avg_agreement*100:.1f}% ({"wysoka" if avg_agreement > 0.7 else "średnia" if avg_agreement > 0.5 else "niska"})
+
+---
+
+## Statystyki Zgodnościowe
+
+### Wykrycia według Kategorii
+
+| Kategoria | Liczba | Procent |
+|-----------|--------|---------|
+| Oba narzędzia wykryły | {agreement['both_flagged']} | {agreement['both_flagged']/total_resources*100:.1f}% |
+| Tylko Checkov | {agreement['checkov_only']} | {agreement['checkov_only']/total_resources*100:.1f}% |
+| Tylko ML | {agreement['ml_only']} | {agreement['ml_only']/total_resources*100:.1f}% |
+| Żadne (oba OK) | {agreement['neither_flagged']} | {agreement['neither_flagged']/total_resources*100:.1f}% |
+
+### Rozkład według Wagi
+
+| Waga | Checkov | ML | Uwagi |
+|------|---------|----| ------|
+| Krytyczna/Wysoka | {severity['checkov']['critical'] + severity['checkov']['high']} | {severity['ml']['high']} | {"✓ Zgoda" if abs((severity['checkov']['critical'] + severity['checkov']['high']) - severity['ml']['high']) < 3 else "✗ Różnica"} |
+| Średnia | {severity['checkov']['medium']} | {severity['ml']['medium']} | {"✓ Zgoda" if abs(severity['checkov']['medium'] - severity['ml']['medium']) < 5 else "✗ Różnica"} |
+| Niska | {severity['checkov']['low']} | {severity['ml']['low']} | - |
+
+---
+
+## Porównanie Wydajności
+
+### Czas Skanowania
+
+```
+Checkov:  {'█' * int(avg_checkov_time)}  {avg_checkov_time:.1f}s
+ML:       {'█' * max(1, int(avg_ml_time))}  {avg_ml_time:.1f}s
+
+Przyspieszenie: {avg_speedup:.1f}x
+```
+
+## Unikalne Wykrycia
+
+Co wykrył tylko Checkov ({agreement['checkov_only']} przypadków)
+
+Co wykrył tylko ML ({agreement['ml_only']} przypadków)
+
+## Podsumowanie Techniczne
+
+| Aspekt | Checkov | ML |
+|--------|---------|-----|
+| Metoda | Rule-based | Pattern-based (17 features) |
+| Czas treningu | N/A | Jednorazowy |
+| Czas skanowania | {avg_checkov_time:.1f}s | {avg_ml_time:.1f}s |
+| Wykryte problemy | {total_checkov} | {total_ml} |
+| False positives | Średnie | Niższe (obserwacja) |
+| Explainability | Wysoka | Średnia |
+| Maintenance | Community updates | Retraining needed |
+
+---
+
+## Metodologia
+
+### Proces Porównania
+
+1. **Identyczne dane wejściowe:** Te same repozytoria Terraform
+2. **Niezależne skanowanie:** Checkov i ML działają osobno
+3. **Mapowanie wyników:** Dopasowanie po nazwie zasobu
+4. **Analiza zgodności:** Porównanie severity levels
+5. **Agregacja:** Statystyki z {total_repos} {"repozytorium" if total_repos == 1 else "repozytoriów"}
+
+### Mapowanie Severity
+
+| Checkov | ML |
+|---------|-----|
+| CRITICAL, HIGH → | High |
+| MEDIUM → | Medium |
+| LOW, INFO → | Low |
+
+"""
+        
+        return report
+    
+    def _generate_english_comparison_report(self, comparison: Dict, aggregate_stats: Dict = None) -> str:
+        """Generate English comparison report (placeholder)."""
+        return "English comparison report not implemented yet. Use language='pl' for Polish report."

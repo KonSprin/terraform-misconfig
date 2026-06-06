@@ -53,8 +53,22 @@ output:
 
 # Future ML integration (placeholder for extensibility)
 ml:
-  enabled: false
+  enabled: true  # Enable ML scanning
   model_path: "external/ml_model"
+  default_model: "random_forest"  # Options: random_forest, logistic_regression, decision_tree
   models:
     - random_forest
     - logistic_regression
+    - decision_tree
+
+comparison:
+  # Comparison settings
+  enabled: true
+  severity_mapping:
+    checkov_critical: "ml_high"
+    checkov_high: "ml_high"
+    checkov_medium: "ml_medium"
+    checkov_low: "ml_low"
+  
+  # Generate visualizations
+  generate_charts: false  # Set true to enable matplotlib charts
