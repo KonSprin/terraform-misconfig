@@ -1,0 +1,70 @@
+name: Terraform Security Scan
+# Uruchom workflow przy Pull Request i push do main
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - '**.tf'
+      - '**.tfvars'
+  push:
+    branches: [main]
+
+jobs:
+  # Job 1: Szybki pre-screening z ML
+  ml-prescreening:
+    name: ML Pre-screening
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+      - name: Install ML dependencies
+        run: |
+          pip install pandas scikit-learn joblib
+      - name: Download ML model
+        run: |
+          # Pobierz wytrenowany model z artifacts lub S3
+          wget https://models.company.com/randomforest.joblib
+      - name: Run ML pre-screening
+        id: ml-scan
+        run: |
+          python scripts/ml_scan.py \
+            --path . \
+            --model randomforest.joblib \
+            --output ml_results.json
+      - name: Upload ML results
+        uses: actions/upload-artifact@v3
+        with:
+          name: ml-scan-results
+          path: ml_results.json
+
+  checkov-scan:
+    name: Checkov Scan
+    runs-on: ubuntu-latest
+    needs: ml-prescreening
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+      - name: Install Checkov
+        run: |
+          pip install checkov
+      - name: Run Checkov scan
+        id: checkov
+        run: |
+          checkov --directory . \
+            --framework terraform \
+            --output json \
+            --output-file checkov_results.json \
+            --soft-fail # Nie fail'uj od razu
+      - name: Upload Checkov results
+        uses: actions/upload-artifact@v3
+        with:
+          name: checkov-scan-results
+          path: |
+            checkov_results.json
+            comparison_report.md

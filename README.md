@@ -30,7 +30,7 @@ Projekt może być wykorzystany jako narzędzie badawcze, baza do pracy dyplomow
 ### Klonowanie repozytorium
 
 ```bash
-git clone https://github.com/yourusername/terraform-misconfig.git
+git clone https://github.com/KonSprin/terraform-misconfig
 cd terraform-misconfig
 ```
 
@@ -38,6 +38,15 @@ cd terraform-misconfig
 
 ```bash
 poetry install
+```
+
+### Klonowanie repozytorium z modelem ML
+
+```bash
+mkdir external
+cd external
+git clone https://github.com/NarahariRaghava/Pre-Deployment-Detection-of-Terraform-Security-Misconfigurations-Using-Machine-Learning.git
+mv Pre-Deployment-Detection-of-Terraform-Security-Misconfigurations-Using-Machine-Learning/ ml_model
 ```
 
 ### Konfiguracja tokena GitHub
@@ -182,6 +191,7 @@ MIT License
 ## Autor
 
 Konrad Springer
+Miłosz Trzop
 
 ## Przydatne linki
 
